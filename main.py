@@ -32,6 +32,10 @@ def main() -> int:
     parser.add_argument(
         "--out", default="/output/entry.txt", help="output file path"
     )
+    parser.add_argument(
+        "--verify", action="store_true",
+        help="read the written file back and check it against the pinned sha256",
+    )
     args = parser.parse_args()
 
     if len(ENTRY) > 160:
@@ -66,6 +70,17 @@ def main() -> int:
         with open(fallback, "wb") as f:
             f.write(data)
         print(f"wrote entry to fallback {fallback}", file=sys.stderr)
+
+    if args.verify:
+        verify_path = args.out if os.path.exists(args.out) else os.path.join(
+            os.getcwd(), "entry.txt"
+        )
+        with open(verify_path, "rb") as f:
+            written = f.read()
+        if hashlib.sha256(written).hexdigest() != ENTRY_SHA256:
+            print("verify failed: written bytes differ", file=sys.stderr)
+            return 1
+        print(f"verified: {verify_path} matches pinned sha256", file=sys.stderr)
 
     print(ENTRY)
     return 0
