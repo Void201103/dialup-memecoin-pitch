@@ -36,6 +36,10 @@ def main() -> int:
         "--verify", action="store_true",
         help="read the written file back and check it against the pinned sha256",
     )
+    parser.add_argument(
+        "--check", action="store_true",
+        help="validate the entry (one line, <=160 chars, no trailing whitespace) and report its length",
+    )
     args = parser.parse_args()
 
     if len(ENTRY) > 160:
@@ -44,6 +48,15 @@ def main() -> int:
     if "\n" in ENTRY or "\r" in ENTRY:
         print("entry must be exactly one line", file=sys.stderr)
         return 1
+
+    if args.check:
+        if ENTRY != ENTRY.rstrip():
+            print("entry has trailing whitespace", file=sys.stderr)
+            return 1
+        if ENTRY != ENTRY.strip():
+            print("entry has leading whitespace", file=sys.stderr)
+            return 1
+        print(f"entry OK: {len(ENTRY)} chars", file=sys.stderr)
 
     data = (ENTRY + "\n").encode("utf-8")
     digest = hashlib.sha256(data).hexdigest()
